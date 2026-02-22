@@ -143,8 +143,13 @@ def new_chat():
 
 @app.route("/clear_chat")
 def clear_chat():
+
     save_chat([])
-    flash("Chat history cleared successfully.")
+
+    if os.path.exists(HISTORY_FILE):
+        open(HISTORY_FILE, "w").close()
+
+    flash("Chat history & CSV data cleared successfully.")
     return redirect("/")
 
 
@@ -169,41 +174,5 @@ def api_analyze():
     })
 
 
-
-
-@app.route("/retrain", methods=["POST"])
-def retrain():
-
-
-    if os.path.exists(LOCK_FILE):
-        flash("⚠ Training already in progress. Please wait.")
-        return redirect(request.referrer or "/")
-
-    try:
-        open(LOCK_FILE, "w").close()
-
-        print("Retraining model...")
-
-
-        os.system("python train_model.py")
-
-        hybrid_engine.vectorizer, hybrid_engine.lr_model, hybrid_engine.rf_model = hybrid_engine.load_or_create_model()
-
-        print("Model retrained & reloaded successfully.")
-
-        flash("Model retrained successfully!")
-
-    except Exception as e:
-        print("Retrain error:", e)
-        flash("Error occurred during retraining.")
-
-    finally:
-
-        if os.path.exists(LOCK_FILE):
-            os.remove(LOCK_FILE)
-
-    return redirect(request.referrer or "/")
-
-
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5001)
