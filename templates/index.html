@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FraudShield AI</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+
+body {
+    background: #0f172a;
+    font-family: 'Segoe UI', sans-serif;
+    color: #e2e8f0;
+}
+
+/* SIDEBAR */
+.sidebar {
+    height: 100vh;
+    overflow-y: auto;
+    background: #111827;
+    border-right: 1px solid #1f2937;
+}
+
+.chat-item {
+    padding: 12px;
+    border-bottom: 1px solid #1f2937;
+    transition: 0.2s;
+}
+
+.chat-item:hover {
+    background: #1f2937;
+    cursor: pointer;
+}
+
+/* SEARCH INPUT */
+#searchChat {
+    background: #ffffff;
+    color: #000;
+    border-radius: 8px;
+}
+
+/* MAIN */
+.main-panel {
+    padding: 40px;
+}
+
+/* CARD */
+.card-modern {
+    background: #1e293b;
+    border-radius: 16px;
+    border: none;
+}
+
+/* TEXTAREA */
+textarea.form-control {
+    background: #ffffff;
+    color: #000000;
+    border-radius: 12px;
+    border: 1px solid #ced4da;
+}
+
+textarea.form-control:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 10px rgba(59,130,246,0.4);
+}
+
+/* BUTTON */
+.btn-analyze {
+    background: #3b82f6;
+    border: none;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+.btn-analyze:hover {
+    background: #2563eb;
+}
+
+/* RESULT COLORS */
+.result-box {
+    border-radius: 16px;
+    padding: 25px;
+}
+
+.high-risk { border-left: 6px solid #ef4444; }
+.medium-risk { border-left: 6px solid #f59e0b; }
+.low-risk { border-left: 6px solid #10b981; }
+
+/* SAFETY PANEL */
+.safety-panel {
+    background: #111827;
+    border-left: 4px solid #3b82f6;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.safety-panel ul li {
+    margin-bottom: 8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+<div class="row">
+
+<div class="col-md-3 sidebar p-3">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="text-info mb-0">
+            <i class="bi bi-clock-history"></i> History
+        </h5>
+
+        <a href="/new_chat" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-plus-lg"></i>
+        </a>
+    </div>
+
+    <div class="mb-3">
+        <input type="text"
+               id="searchChat"
+               class="form-control form-control-sm"
+               placeholder="Search chat..."
+               onkeyup="filterChats()">
+    </div>
+
+    <div id="chatList">
+
+        {% if chat_history %}
+            {% for item in chat_history|reverse %}
+                <div class="chat-item">
+
+                    <small class="text-secondary">{{ item.time }}</small>
+
+                    <div>
+                        <strong class="
+                            {% if item.risk == 'High' %}
+                                text-danger
+                            {% elif item.risk == 'Medium' %}
+                                text-warning
+                            {% else %}
+                                text-success
+                            {% endif %}
+                        ">
+                            {{ item.risk }} ({{ item.probability }}%)
+                        </strong>
+                    </div>
+
+                    <div class="text-truncate small">
+                        {{ item.message }}
+                    </div>
+
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-secondary">No previous analysis yet.</p>
+        {% endif %}
+
+    </div>
+
+    <div class="mt-3">
+        <a href="/clear_chat" class="btn btn-sm btn-outline-danger w-100">
+            <i class="bi bi-trash"></i> Clear History
+        </a>
+    </div>
+
+</div>
+
+<div class="col-md-9 main-panel">
+
+
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+          {{ messages[0] }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="text-center mb-4">
+        <h2 class="fw-bold text-info">
+            <i class="bi bi-shield-lock-fill"></i> FraudShield AI
+        </h2>
+        <p class="text-secondary">
+            Hybrid AI + Machine Learning Cyber Fraud Detection Engine
+        </p>
+    </div>
+
+
+<div class="card card-modern shadow mb-4">
+<div class="card-body">
+
+<form method="POST">
+
+<div class="mb-3">
+<label class="form-label fw-semibold text-info">
+Enter SMS / WhatsApp / Email / Call Transcript
+</label>
+
+<textarea class="form-control"
+name="message"
+rows="5"
+placeholder="Type message here..."
+required></textarea>
+
+<small class="text-secondary">
+Send message for AI fraud analysis.
+</small>
+
+</div>
+
+<button type="submit" class="btn btn-analyze w-100">
+Analyze
+</button>
+
+</form>
+
+</div>
+</div>
+
+{% if risk %}
+
+
+<div class="card card-modern shadow">
+<div class="card-body result-box
+{% if risk == 'High' %} high-risk
+{% elif risk == 'Medium' %} medium-risk
+{% else %} low-risk {% endif %}">
+
+<h4 class="fw-semibold text-info">
+Risk Level:
+<span class="
+{% if risk == 'High' %}
+text-danger
+{% elif risk == 'Medium' %}
+text-warning
+{% else %}
+text-success
+{% endif %}
+">
+{{ risk }}
+</span>
+</h4>
+
+
+<div class="mt-3">
+<label class="fw-semibold text-info">Scam Probability</label>
+
+<div class="progress mt-2">
+<div class="progress-bar
+{% if probability < 25 %}
+bg-success
+{% elif probability < 60 %}
+bg-warning
+{% else %}
+bg-danger
+{% endif %}"
+style="width: {{ probability }}%; transition: 1s;">
+{{ probability }}%
+</div>
+</div>
+</div>
+
+
+<div class="mt-4">
+<h6 class="fw-semibold text-info">AI Detection Summary</h6>
+<p class="text-light">
+{{ explanation }}
+</p>
+</div>
+
+
+<div class="mt-4 safety-panel">
+
+<h6 class="fw-semibold text-info">
+<i class="bi bi-shield-check"></i> Digital Safety Guidance
+</h6>
+
+{% if risk == 'High' %}
+
+<ul class="small mt-3 text-danger">
+<li><strong>Do NOT click</strong> any links.</li>
+<li>Never share OTP, passwords, bank details.</li>
+<li>Avoid downloading unknown attachments.</li>
+<li>Verify using official website manually.</li>
+<li>Report at https://cybercrime.gov.in</li>
+</ul>
+
+{% elif risk == 'Medium' %}
+
+<ul class="small mt-3 text-warning">
+<li>Verify sender before responding.</li>
+<li>Check domain spelling carefully.</li>
+<li>Avoid direct link clicks.</li>
+<li>Contact official support channels.</li>
+</ul>
+
+{% else %}
+
+<ul class="small mt-3 text-success">
+<li>No strong fraud indicators detected.</li>
+<li>Still avoid sharing sensitive data.</li>
+<li>Stay cautious with unknown links.</li>
+</ul>
+
+{% endif %}
+
+</div>
+
+</div>
+</div>
+
+
+<div class="text-center mt-4">
+
+<a href="/new_chat" class="btn btn-outline-light me-2">
+<i class="bi bi-plus-circle"></i> New Chat
+</a>
+
+<a href="/dashboard" class="btn btn-outline-info me-2">
+<i class="bi bi-graph-up"></i> Dashboard
+</a>
+
+<form action="/retrain" method="POST" style="display:inline;">
+    <button type="submit" class="btn btn-outline-warning">
+        <i class="bi bi-arrow-repeat"></i> Retrain AI
+    </button>
+</form>
+
+</div>
+
+{% endif %}
+
+</div>
+
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
+function filterChats() {
+    let input = document.getElementById("searchChat").value.toLowerCase();
+    let chats = document.getElementsByClassName("chat-item");
+
+    for (let i = 0; i < chats.length; i++) {
+        let message = chats[i].innerText.toLowerCase();
+        chats[i].style.display = message.includes(input) ? "" : "none";
+    }
+}
+</script>
+
+</body>
+</html>
